@@ -1,3 +1,8 @@
+# Story replies and study privacy
+- [ ] Reply to stories through existing private messages
+- [ ] Hide subject breakdowns from other users at the data boundary and profile
+- [ ] Test and verify replies and privacy
+
 # Private chat attachments
 - [x] Add private photos/files with secure participant-only access, previews and downloads
 - [x] Seven tests passed; signed-in photo/file sends, reload, image rendering, exact download bytes, mobile fit and anonymous denial verified; temporary messages/files removed (physical phone picker and recipient-side access not exercised)

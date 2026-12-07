@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2, X, Heart, Eye } from 'lucide-react';
+import { Plus, Trash2, X, Heart, Eye, Send, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { sendStoryReply } from '@/lib/story-reply';
+import { toast } from 'sonner';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { socialName, type SocialProfile } from '@/hooks/use-friends';
@@ -106,6 +111,8 @@ function StoryViewer({
   const { user } = useAuth();
   const [i, setI] = useState(0);
   const [insightsOpen, setInsightsOpen] = useState(false);
+  const [reply, setReply] = useState('');
+  const [sending, setSending] = useState(false);
   const storyIds = useMemo(() => group.items.map(s => s.id), [group.items]);
   const { views, likes, markViewed, toggleLike } = useStoryEngagement(storyIds);
   const story = group.items[i];
@@ -116,6 +123,7 @@ function StoryViewer({
 
   useEffect(() => {
     if (story) markViewed(story.id);
+    setReply('');
   }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!story) return null;
@@ -127,6 +135,18 @@ function StoryViewer({
 
   const next = () => (i + 1 < group.items.length ? setI(i + 1) : onClose());
   const prev = () => (i > 0 ? setI(i - 1) : onClose());
+  const submitReply = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!user || sending || !reply.trim()) return;
+    setSending(true);
+    try {
+      await sendStoryReply(user.id, story, reply);
+      setReply('');
+      toast.success('Reply sent to private chat');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not send your reply');
+    } finally { setSending(false); }
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-background/98 backdrop-blur-xl flex flex-col">
@@ -156,8 +176,8 @@ function StoryViewer({
 
       <div className="flex-1 relative flex items-center px-3">
         <StoryMedia story={story} />
-        <button onClick={prev} aria-label="Previous" className="absolute inset-y-0 left-0 w-1/3" />
-        <button onClick={next} aria-label="Next" className="absolute inset-y-0 right-0 w-2/3" />
+        <button onClick={prev} disabled={sending} aria-label="Previous" className="absolute inset-y-0 left-0 w-1/3" />
+        <button onClick={next} disabled={sending} aria-label="Next" className="absolute inset-y-0 right-0 w-2/3" />
       </div>
 
       {story.image_url && story.caption && (
@@ -185,9 +205,16 @@ function StoryViewer({
             )}
           </button>
         ) : (
-          <span className="text-[12px] text-muted-foreground flex-1">
-            {storyLikes.length > 0 && `${storyLikes.length} like${storyLikes.length === 1 ? '' : 's'}`}
-          </span>
+          <div className="flex-1 min-w-0">
+            <form onSubmit={submitReply} className="flex items-center gap-2">
+              <Input aria-label="Reply to story" placeholder="Reply to story…" maxLength={2000}
+                value={reply} onChange={e => setReply(e.target.value)} disabled={sending || !user} />
+              <Button type="submit" size="icon" aria-label="Send story reply" disabled={sending || !user || !reply.trim()} className="shrink-0">
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              </Button>
+            </form>
+            <Link to={`/chat/${story.user_id}`} className="mt-2 inline-block text-[12px] text-muted-foreground">Open private chat</Link>
+          </div>
         )}
         <button
           onClick={() => toggleLike(story.id)}

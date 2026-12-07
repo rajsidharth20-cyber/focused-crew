@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { profileForViewer } from '@/lib/profile-privacy';
 
 export interface ProfileOverview {
   id: string;
@@ -32,9 +33,9 @@ export function useProfileOverview(userId?: string) {
   const load = useCallback(async () => {
     if (!userId) return;
     const { data: raw } = await supabase.rpc('get_profile_overview', { _user_id: userId });
-    setData((raw as unknown as ProfileOverview) ?? null);
+    setData(profileForViewer((raw as unknown as ProfileOverview) ?? null, user?.id));
     setLoading(false);
-  }, [userId]);
+  }, [userId, user?.id]);
 
   useEffect(() => {
     setLoading(true);

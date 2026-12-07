@@ -134,13 +134,13 @@ export default function UserProfile() {
                 <StatCard icon={UserCheck} label="Sessions" value={String(data.sessions_count ?? 0)} />
               </section>
 
-              {(data.top_subjects?.length ?? 0) > 0 && (
+              {user?.id === data.id && (data.top_subjects?.length ?? 0) > 0 && (
                 <section className="rounded-[24px] border border-border/50 bg-card/60 p-4">
                   <h3 className="font-display text-[12px] font-bold uppercase tracking-widest text-primary/80">
                     Top subjects · 30 days
                   </h3>
                   <div className="mt-3 space-y-2">
-                    {data.top_subjects!.map(s => (
+                    {data.top_subjects?.map(s => (
                       <div key={s.name} className="flex items-center gap-2.5">
                         <span
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
