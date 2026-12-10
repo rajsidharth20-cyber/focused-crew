@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 export type AppTheme =
   | 'cirrus'
@@ -83,6 +84,7 @@ export function getTheme(): AppTheme {
 }
 
 export function useTheme() {
+  const { user, isGuest, profile, patchProfile } = useAuth();
   const [theme, setThemeState] = useState<AppTheme>(current);
 
   useEffect(() => {
@@ -93,35 +95,20 @@ export function useTheme() {
     };
   }, []);
 
-  // Pull the saved theme from the user's profile so it follows them across devices.
+  // All theme consumers share the account profile read owned by AuthProvider.
   useEffect(() => {
-    let cancelled = false;
-    supabase.auth.getUser().then(({ data }) => {
-      const uid = data.user?.id;
-      if (!uid || cancelled) return;
-      supabase
-        .from('profiles')
-        .select('theme')
-        .eq('id', uid)
-        .maybeSingle()
-        .then(({ data: row }) => {
-          const saved = (row as { theme?: string | null } | null)?.theme as AppTheme | undefined;
-          if (!cancelled && saved && VALID.has(saved)) setThemeLocal(saved);
-        });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    const saved = profile?.theme as AppTheme | undefined;
+    if (!isGuest && saved && VALID.has(saved)) setThemeLocal(saved);
+  }, [profile?.theme, isGuest]);
 
   const setTheme = useCallback((t: AppTheme) => {
     setThemeLocal(t);
-    supabase.auth.getUser().then(({ data }) => {
-      const uid = data.user?.id;
-      if (!uid) return;
-      supabase.from('profiles').update({ theme: t }).eq('id', uid).then(() => {});
+    if (!user || isGuest) return;
+    patchProfile({ theme: t });
+    void supabase.from('profiles').update({ theme: t }).eq('id', user.id).then(({ error }) => {
+      if (error) console.error('[theme] could not save theme');
     });
-  }, []);
+  }, [user?.id, isGuest, patchProfile]);
 
   return { theme, setTheme, themes: THEMES };
 }

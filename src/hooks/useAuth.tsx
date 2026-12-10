@@ -1,10 +1,15 @@
-import { useState, useEffect, useRef, createContext, useContext } from 'react';
+import { useState, useEffect, useRef, useCallback, createContext, useContext } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { readStartupSession } from '@/lib/startup-cache';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { afterPaint } from '@/lib/after-paint';
+
+export type SharedProfile = { id: string; username: string | null; theme: string | null; day_start_hour: number | null; timezone: string | null };
 
 interface AuthContextType {
+  profile: SharedProfile | null;
+  patchProfile: (patch: Partial<SharedProfile>) => void;
   user: User | null;
   session: Session | null;
   loading: boolean;
@@ -18,6 +23,8 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType>({
+  profile: null,
+  patchProfile: () => {},
   user: null,
   session: null,
   loading: true,
@@ -44,17 +51,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(startup.session?.user ?? null);
   const [session, setSession] = useState<Session | null>(startup.session);
   const [loading, setLoading] = useState(!startup.session && !startup.guest);
-  const [username, setUsernameState] = useState<string | null>(startup.guest ? startup.name : null);
+  const [guestUsername, setUsernameState] = useState<string | null>(startup.guest ? startup.name : null);
   const [isGuest, setIsGuest] = useState(startup.guest);
-  const [usernameLoading, setUsernameLoading] = useState(!startup.guest);
   const isGuestRef = useRef(startup.guest);
   const queryClient = useQueryClient();
+  const profileQuery = useQuery({
+    queryKey: ['account-profile', user?.id],
+    enabled: !!user && !isGuest,
+    staleTime: 5 * 60_000,
+    retry: 2,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles')
+        .select('id,username,theme,day_start_hour,timezone').eq('id', user!.id).maybeSingle();
+      if (error) throw error;
+      return data as SharedProfile | null;
+    },
+  });
+  const profile = !isGuest && user ? profileQuery.data ?? null : null;
+  const username = isGuest ? guestUsername : profile?.username ?? null;
+  // Failed/offline profile reads must never show a false call-sign prompt.
+  const usernameLoading = !isGuest && !!user && !profileQuery.isSuccess;
+  const patchProfile = useCallback((patch: Partial<SharedProfile>) => {
+    if (!user) return;
+    queryClient.setQueryData<SharedProfile | null>(['account-profile', user.id], previous =>
+      previous ? { ...previous, ...patch } : previous);
+  }, [user?.id, queryClient]);
   const socialCacheOwner = useRef(user?.id);
   useEffect(() => {
     const previous = socialCacheOwner.current;
     if (previous && previous !== user?.id) {
       void queryClient.cancelQueries({ queryKey: ['social', previous] });
       queryClient.removeQueries({ queryKey: ['social', previous] });
+      void queryClient.cancelQueries({ queryKey: ['account-profile', previous] });
+      queryClient.removeQueries({ queryKey: ['account-profile', previous] });
     }
     socialCacheOwner.current = user?.id;
   }, [user?.id, queryClient]);
@@ -62,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Persist IANA timezone for closed-app reminders, including travel/resume.
   useEffect(() => {
     if (!user || isGuest) return;
-    let saved: string | null = null;
+    let saved: string | null = profile?.timezone ?? null;
     let pending = false;
     const sync = async () => {
       if (document.visibilityState === 'hidden' || pending) return;
@@ -76,40 +105,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } finally { pending = false; }
     };
     const resume = () => { sync().catch(() => {}); };
-    resume();
+    const cancel = afterPaint(resume);
     document.addEventListener('visibilitychange', resume);
     window.addEventListener('focus', resume);
     return () => {
+      cancel();
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('focus', resume);
     };
-  }, [user?.id, isGuest]);
-
-  /**
-   * Resolves the profile username. A failed request (offline, transient) must
-   * NOT be treated as "no call sign" — otherwise the prompt pops up on refresh
-   * for users who already have one. Retries once, then stays in loading state.
-   */
-  const fetchUsername = async (userId: string, attempt = 0) => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('username')
-      .eq('id', userId)
-      .maybeSingle();
-
-    if (error) {
-      if (attempt < 2) {
-        setTimeout(() => fetchUsername(userId, attempt + 1), 800 * (attempt + 1));
-        return;
-      }
-      // Give up quietly: keep the prompt hidden rather than nagging the user.
-      setUsernameLoading(true);
-      return;
-    }
-
-    setUsernameState(data?.username ?? null);
-    setUsernameLoading(false);
-  };
+  }, [user?.id, isGuest, profile?.timezone]);
 
   useEffect(() => {
     // Check for guest mode in localStorage
@@ -118,7 +122,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isGuestRef.current = true;
       setIsGuest(true);
       setUsernameState(localStorage.getItem('taskpilot_guest_username') || 'Guest');
-      setUsernameLoading(false);
       setLoading(false);
     }
 
@@ -129,10 +132,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isGuestRef.current = false;
         setIsGuest(false);
         localStorage.removeItem('taskpilot_guest');
-        setTimeout(() => fetchUsername(session.user.id), 0);
       } else if (!isGuestRef.current) {
         setUsernameState(null);
-        setUsernameLoading(false);
       }
       setLoading(false);
     });
@@ -145,7 +146,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isGuestRef.current = false;
         setIsGuest(false);
         localStorage.removeItem('taskpilot_guest');
-        fetchUsername(session.user.id);
       }
       setLoading(false);
     }).catch(() => setLoading(false));
@@ -159,7 +159,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isGuestRef.current = true;
     setIsGuest(true);
     setUsernameState('Guest');
-    setUsernameLoading(false);
   };
 
   const setUsername = async (name: string) => {
@@ -175,7 +174,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         error.code === '23505' ? 'That username is already taken.' : error.message
       );
     }
-    setUsernameState(name);
+    patchProfile({ username: name });
+    if (!profile) void queryClient.invalidateQueries({ queryKey: ['account-profile', user.id] });
   };
 
   const signOut = async () => {
@@ -192,7 +192,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, username, usernameLoading, isGuest, setUsername, signOut, enterGuestMode }}>
+    <AuthContext.Provider value={{ profile, patchProfile, user, session, loading, username, usernameLoading, isGuest, setUsername, signOut, enterGuestMode }}>
       {children}
     </AuthContext.Provider>
   );

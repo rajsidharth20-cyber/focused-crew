@@ -1,4 +1,6 @@
 # Architecture rules
+- Share the account-scoped profile query through AuthProvider for username, theme and day boundary; invalidate it on account changes to avoid duplicate startup reads and cross-account reuse.
+- Recover incoming audio signals on open, foreground and shared-channel reconnect, not on a repeating poll; Realtime remains the primary delivery path.
 - Send story replies as ordinary direct messages with bounded story context, so existing contact restrictions, notifications and chat history stay authoritative.
 - Store direct-chat attachment paths on existing messages in a private bucket with saved-recipient read checks and sender/contact upload checks; download arbitrary files as attachments rather than rendering active content.
 - Keep audio peer-to-peer and authorize short-lived call signals against accepted friendships and blocks in the database; a single account-scoped call provider owns microphone tracks and signaling cleanup across navigation.

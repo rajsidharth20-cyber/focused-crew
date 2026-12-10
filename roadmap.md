@@ -1,3 +1,11 @@
+# Approved main startup optimization
+- [x] Share one account profile read across auth, theme and day boundary
+- [x] Replace periodic call inbox polling with open/foreground/reconnect recovery
+- [x] Defer announcement badge reads and existing push setup until after paint/idle
+- [ ] Combine planner/study startup calls — blocked: Cloud migration connection cannot resolve; existing loaders preserved
+- [x] All 84 regression tests pass; guest home/timer start, pause, resume, reopen and stop save exactly one session; build OK
+- [ ] Live signed-in data/push verification and startup latency measurements — blocked: Cloud hostname resolution fails; browser push-config requests fail for the same reason
+
 # Story replies and study privacy
 - [ ] Reply to stories through existing private messages
 - [ ] Hide subject breakdowns from other users at the data boundary and profile

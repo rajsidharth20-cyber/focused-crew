@@ -4,14 +4,15 @@ import type { RealtimePostgresChangesPayload, RealtimeChannel } from '@supabase/
 
 type Table = 'posts' | 'stories' | 'friendships' | 'group_members' | 'messages' | 'active_timers' | 'audio_call_signals';
 type Listener = (payload: RealtimePostgresChangesPayload<Record<string, unknown>>) => void;
-type Shared = { channel: RealtimeChannel; listeners: Map<Table, Set<Listener>>; count: number; cancel: () => void };
+type Shared = { channel: RealtimeChannel; listeners: Map<Table, Set<Listener>>; reconnects: Set<() => void>; count: number; cancel: () => void };
 const channels = new Map<string, Shared>();
 
 /** One connection subscription per user, independent of which views are mounted. */
-export function onUserEvent(userId: string, table: Table, listener: Listener) {
+export function onUserEvent(userId: string, table: Table, listener: Listener, onReconnect?: () => void) {
   let shared = channels.get(userId);
   if (!shared) {
     const listeners = new Map<Table, Set<Listener>>();
+    const reconnects = new Set<() => void>();
     let channel = supabase.channel(`user-events-${userId}`);
     const tables: Table[] = ['posts', 'stories', 'friendships', 'group_members', 'messages', 'active_timers', 'audio_call_signals'];
     for (const name of tables) {
@@ -27,7 +28,14 @@ export function onUserEvent(userId: string, table: Table, listener: Listener) {
         listeners.get(name)?.forEach(fn => fn(payload as RealtimePostgresChangesPayload<Record<string, unknown>>));
       });
     }
-    shared = { channel, listeners, count: 0, cancel: afterPaint(() => { channel.subscribe(); }) };
+    let subscribed = false;
+    shared = { channel, listeners, reconnects, count: 0, cancel: afterPaint(() => {
+      channel.subscribe(status => {
+        if (status !== 'SUBSCRIBED') return;
+        if (subscribed) reconnects.forEach(fn => fn());
+        subscribed = true;
+      });
+    }) };
     channels.set(userId, shared);
   }
   const current = shared;
@@ -35,8 +43,10 @@ export function onUserEvent(userId: string, table: Table, listener: Listener) {
   set.add(listener);
   current.listeners.set(table, set);
   current.count++;
+  if (onReconnect) current.reconnects.add(onReconnect);
   return () => {
     set.delete(listener);
+    if (onReconnect) current.reconnects.delete(onReconnect);
     current.count--;
     if (current.count === 0) {
       current.cancel();

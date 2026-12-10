@@ -61,7 +61,6 @@ export function AudioCallProvider({ children }: { children: React.ReactNode }) {
         if (active) void supabase.from('audio_call_signals').delete().eq('id', row.id as string);
       });
     };
-    const stop = onUserEvent(owner, 'audio_call_signals', event => { if (event.eventType === 'INSERT') consume(event.new); });
     let fetching = false;
     const recover = async () => {
       if (!active || fetching || document.visibilityState === 'hidden') return;
@@ -72,14 +71,14 @@ export function AudioCallProvider({ children }: { children: React.ReactNode }) {
         if (active) data?.forEach(row => consume(row as unknown as Record<string, unknown>));
       } finally { fetching = false; }
     };
+    const stop = onUserEvent(owner, 'audio_call_signals', event => { if (event.eventType === 'INSERT') consume(event.new); }, () => { void recover(); });
     void recover();
-    const interval = setInterval(() => { void recover(); }, 10000);
     const resume = () => { void recover(); };
     const leave = () => engine.end();
     document.addEventListener('visibilitychange', resume);
     window.addEventListener('pagehide', leave);
     return () => {
-      active = false; engine.dispose(); stop(); clearInterval(interval);
+      active = false; engine.dispose(); stop();
       document.removeEventListener('visibilitychange', resume); window.removeEventListener('pagehide', leave);
       if (controller.current === engine) controller.current = null;
       setCall(null);

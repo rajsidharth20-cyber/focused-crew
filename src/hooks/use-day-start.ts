@@ -8,7 +8,7 @@ import { getDayStartHour, setDayStartHour, subscribeDayStartHour } from '@/lib/d
  * localStorage and the day-boundary helpers.
  */
 export function useDayStart() {
-  const { user, isGuest } = useAuth();
+  const { user, isGuest, profile, patchProfile } = useAuth();
   const [hour, setHourState] = useState(getDayStartHour);
   const [saving, setSaving] = useState(false);
 
@@ -20,31 +20,21 @@ export function useDayStart() {
   }, []);
 
   useEffect(() => {
-    if (!user || isGuest) return;
-    let cancelled = false;
-    supabase
-      .from('profiles')
-      .select('day_start_hour')
-      .eq('id', user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (cancelled || !data) return;
-        if (typeof data.day_start_hour === 'number') setDayStartHour(data.day_start_hour);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user, isGuest]);
+    if (!isGuest && typeof profile?.day_start_hour === 'number') setDayStartHour(profile.day_start_hour);
+  }, [profile?.day_start_hour, isGuest]);
 
   const update = useCallback(
     async (next: number) => {
       setDayStartHour(next);
       if (!user || isGuest) return;
       setSaving(true);
-      await supabase.from('profiles').update({ day_start_hour: next }).eq('id', user.id);
-      setSaving(false);
+      patchProfile({ day_start_hour: next });
+      try {
+        const { error } = await supabase.from('profiles').update({ day_start_hour: next }).eq('id', user.id);
+        if (error) console.error('[day-start] could not save day boundary');
+      } finally { setSaving(false); }
     },
-    [user, isGuest]
+    [user, isGuest, patchProfile]
   );
 
   return { hour, setHour: update, saving };

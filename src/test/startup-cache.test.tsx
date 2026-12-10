@@ -81,3 +81,21 @@ describe('cache-first startup', () => {
     expect(readPlannerSnapshot('returning-user', false, getEffectiveToday())?.weeklyTargets).toHaveLength(0);
   });
 });
+ it('uses bounded idle time only after paint and cancels pending idle work', () => {
+  vi.useFakeTimers();
+  let idleWork: (() => void) | undefined;
+  const idle = vi.fn((work: () => void) => { idleWork = work; return 42; });
+  const cancelIdle = vi.fn();
+  vi.stubGlobal('requestIdleCallback', idle);
+  vi.stubGlobal('cancelIdleCallback', cancelIdle);
+  const work = vi.fn();
+  const cancel = afterPaint(work);
+  expect(idle).not.toHaveBeenCalled();
+  vi.runAllTimers();
+  expect(idle).toHaveBeenCalledWith(expect.any(Function), { timeout: 1000 });
+  expect(work).not.toHaveBeenCalled();
+  cancel(); idleWork?.();
+  expect(cancelIdle).toHaveBeenCalledWith(42);
+  expect(work).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});

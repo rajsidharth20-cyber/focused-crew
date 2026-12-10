@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useAfterPaint } from '@/hooks/use-after-paint';
 
 export type AnnouncementType = 'update' | 'feature' | 'maintenance' | 'important' | 'event';
 
@@ -65,9 +66,10 @@ export function useIsStaff() {
 /** IDs of announcements the current user has already read. */
 export function useReadIds() {
   const { user, isGuest } = useAuth();
+  const ready = useAfterPaint();
   return useQuery({
     queryKey: ['announcement-reads', user?.id],
-    enabled: !!user && !isGuest,
+    enabled: ready && !!user && !isGuest,
     staleTime: 60_000,
     queryFn: async () => {
       const { data } = await supabase.from('announcement_reads').select('announcement_id');
@@ -79,9 +81,10 @@ export function useReadIds() {
 /** Only the latest live announcement — used by the Home screen. */
 export function useLatestAnnouncement() {
   const { user, isGuest } = useAuth();
+  const ready = useAfterPaint();
   return useQuery({
     queryKey: ['announcement-latest'],
-    enabled: !!user && !isGuest,
+    enabled: ready && !!user && !isGuest,
     staleTime: 5 * 60_000,
     queryFn: async () => {
       const { data, error } = await supabase

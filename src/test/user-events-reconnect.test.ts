@@ -1,0 +1,22 @@
+import { afterEach, expect, it, vi } from 'vitest';
+const mock = vi.hoisted(() => ({ scheduled: [] as (() => void)[], status: null as null | ((status: string) => void), remove: vi.fn(), subscribe: vi.fn(), channel: vi.fn() }));
+vi.mock('@/lib/after-paint', () => ({ afterPaint: (fn: () => void) => { mock.scheduled.push(fn); return vi.fn(); } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { channel: () => { mock.channel(); const channel = { on: () => channel, subscribe: (fn: (status: string) => void) => { mock.status = fn; mock.subscribe(); return channel; } }; return channel; }, removeChannel: mock.remove } }));
+import { onUserEvent } from '@/lib/user-events';
+afterEach(() => { vi.clearAllMocks(); mock.scheduled = []; });
+it('shares one deferred connection and recovers only on reconnect, cleaning listeners individually', () => {
+  const reconnect = vi.fn();
+  const stopCalls = onUserEvent('owner', 'audio_call_signals', vi.fn(), reconnect);
+  const stopMessages = onUserEvent('owner', 'messages', vi.fn());
+  expect(mock.channel).toHaveBeenCalledTimes(1);
+  expect(mock.subscribe).not.toHaveBeenCalled();
+  mock.scheduled.forEach(fn => fn());
+  mock.status?.('SUBSCRIBED');
+  expect(reconnect).not.toHaveBeenCalled();
+  mock.status?.('CHANNEL_ERROR'); mock.status?.('SUBSCRIBED');
+  expect(reconnect).toHaveBeenCalledTimes(1);
+  stopCalls(); mock.status?.('SUBSCRIBED');
+  expect(reconnect).toHaveBeenCalledTimes(1);
+  expect(mock.remove).not.toHaveBeenCalled();
+  stopMessages(); expect(mock.remove).toHaveBeenCalledTimes(1);
+});
