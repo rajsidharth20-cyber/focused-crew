@@ -1,3 +1,11 @@
+# Combined startup reads and lightweight Home
+- [x] Install and connect two owner-scoped startup reads
+- [x] Replace startup-reachable framer-motion animations with CSS
+- [x] Build OK; 103 tests pass including combined reads, cache failure, recurring copies, 60-day streak and on-demand history
+- [x] Signed-in Home: two successful startup calls, no launch framer-motion, no failed HTTP requests or runtime errors; guest start/pause/resume/reopen/stop saves one session
+- [x] Confirm both calls require signed-in access, run as caller, explicitly scope records to their owner and leave RLS enabled
+- [ ] Measure physical-device startup latency — not measured; request count and launch imports were verified
+
 # Daily study target motivation
 - [x] Show large target and achieved hours on Home with hour-based target editing and progress-based encouragement
 - [x] Preserve paused session progress and prevent rounded-up target completion
@@ -10,7 +18,7 @@
 - [x] Share one account profile read across auth, theme and day boundary
 - [x] Replace periodic call inbox polling with open/foreground/reconnect recovery
 - [x] Defer announcement badge reads and existing push setup until after paint/idle
-- [ ] Combine planner/study startup calls — blocked: Cloud migration connection cannot resolve; existing loaders preserved
+- [x] Combine planner/study startup reads into two owner-scoped calls; keep recurring materialization and history on demand
 - [x] All 84 regression tests pass; guest home/timer start, pause, resume, reopen and stop save exactly one session; build OK
 - [ ] Live signed-in data/push verification and startup latency measurements — blocked: Cloud hostname resolution fails; browser push-config requests fail for the same reason
 

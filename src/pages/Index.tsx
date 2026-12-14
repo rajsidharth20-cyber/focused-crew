@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { Timer, ChevronRight, Pause, Play, Sparkles, ListChecks, Flame, CalendarDays, Settings } from 'lucide-react';
 import { SubjectTimerClock } from '@/components/home/SubjectTimerClock';
@@ -227,14 +226,11 @@ const Index = () => {
         <PushPermissionPrompt />
 
 
-        <AnimatePresence mode="wait">
+        <>
           {focusMode ? (
-            <motion.div
+            <div
               key="focus"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3 }}
+              className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-300"
             >
               <JustTellMeMode
                 subjects={store.subjects}
@@ -243,15 +239,11 @@ const Index = () => {
                 active={focusMode}
                 onExit={() => setFocusMode(false)}
               />
-            </motion.div>
+            </div>
           ) : (
-            <motion.div
+            <div
               key="home"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3 }}
-              className="space-y-6"
+              className="space-y-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-300"
             >
               <TodayProgressCard
                 minutesToday={minutesToday}
@@ -341,9 +333,9 @@ const Index = () => {
                 Pomodoro & session history
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
       </main>
 
       <Suspense fallback={null}>
@@ -377,13 +369,10 @@ const Index = () => {
       </Suspense>
 
       {/* Compact floating session pill */}
-      <AnimatePresence>
+      <>
         {activeSubject && !timerOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            className="pointer-events-none fixed bottom-24 left-0 right-0 z-40 flex justify-center px-4"
+          <div
+            className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-300 pointer-events-none fixed bottom-24 left-0 right-0 z-40 flex justify-center px-4"
           >
             <div
               role="button"
@@ -404,11 +393,11 @@ const Index = () => {
                 {timer.isRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
               </button>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
-      <AnimatePresence>
+      <>
         {timerOpen && activeSubject && (
           <Suspense fallback={null}><FullScreenSubjectTimer
             subjectName={activeSubject.name}
@@ -421,7 +410,7 @@ const Index = () => {
             onClose={() => setTimerOpen(false)}
           /></Suspense>
         )}
-      </AnimatePresence>
+      </>
 
       <BottomNav />
     </div>

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Pause, Plus, ChevronUp, ChevronDown, Trash2, Check, X, Pencil } from 'lucide-react';
 import { SUBJECT_COLORS, type Subject } from '@/hooks/use-planner-store';
 
@@ -85,11 +84,10 @@ export function SubjectBoard({
         </div>
       </div>
 
-      <AnimatePresence initial={false}>
+      <>
         {adding && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
+          <div
+            className="overflow-hidden motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
           >
             <div className="flex gap-2 pb-1">
               <input
@@ -104,9 +102,9 @@ export function SubjectBoard({
                 Add
               </button>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {ordered.length === 0 ? (
         <p className="rounded-[22px] border border-dashed border-border/70 px-4 py-6 text-center text-[12.5px] text-muted-foreground">
@@ -119,9 +117,8 @@ export function SubjectBoard({
             const seconds = (totals[s.id] ?? 0) + (active ? liveElapsed : 0);
             const color = s.color || '#6366f1';
             return (
-              <motion.div
+              <div
                 key={s.id}
-                layout
                 className="relative overflow-hidden rounded-[22px] border border-border/50 bg-card/70 p-3.5 backdrop-blur"
                 style={active ? { borderColor: color } : undefined}
               >
@@ -208,7 +205,7 @@ export function SubjectBoard({
                     </div>
                   </div>
                 )}
-              </motion.div>
+              </div>
             );
           })}
         </div>

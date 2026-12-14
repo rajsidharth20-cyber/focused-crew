@@ -104,43 +104,22 @@ async function fetchSessions(uid: string, cutoff: string, older = false): Promis
   return rows;
 }
 
-async function fetchOlderTotals(uid: string, cutoff: string) {
-  const totals: Record<string, number> = {};
-  for (let offset = 0; ; offset += 500) {
-    const { data, error } = await supabase.rpc('study_day_totals', {
-      _before: cutoff, _timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    }).range(offset, offset + 499);
-    if (error) throw error;
-    for (const row of data ?? []) totals[row.day] = row.seconds;
-    if (!data || data.length < 500) break;
-  }
-  const current = memCache.get(uid);
-  if (current && current.cutoff === cutoff && !current.historyLoaded) {
-    writeSnapshot(uid, current.tags, current.sessions, { olderDayTotals: totals, at: current.at });
-  }
-}
-
 function fetchSnapshot(uid: string): Promise<Snapshot> {
   const pending = pendingLoads.get(uid);
   if (pending) return pending;
   const cutoff = recentStudyCutoff();
-  const p = Promise.all([
-    supabase.from('study_tags').select('id, name, color').eq('user_id', uid).order('created_at', { ascending: true }),
-    fetchSessions(uid, cutoff),
-  ]).then(([tRes, rows]) => {
-    if (tRes.error) {
-      const prev = readSnapshot(uid);
-      if (prev) return prev;
-      throw tRes.error;
-    }
+  const p = Promise.resolve(supabase.rpc('study_startup', {
+    _cutoff: cutoff, _timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  })).then(({ data, error }) => {
+    if (error) throw error;
+    const startup = data as { tags: any[]; sessions: any[]; older_day_totals: Record<string, number> };
+    const rows = startup.sessions.map(mapSession);
     const previous = memCache.get(uid);
     const sessions = previous?.historyLoaded ? mergeStudySessions(previous.sessions.filter(row => row.startedAt < cutoff), rows) : rows;
-    const snapshot = writeSnapshot(uid, (tRes.data ?? []).map(mapTag), sessions, {
+    return writeSnapshot(uid, startup.tags.map(mapTag), sessions, {
       cutoff, historyLoaded: !!previous?.historyLoaded,
-      olderDayTotals: previous?.historyLoaded ? {} : previous?.olderDayTotals ?? {},
+      olderDayTotals: previous?.historyLoaded ? {} : startup.older_day_totals,
     });
-    if (!snapshot.historyLoaded) void fetchOlderTotals(uid, cutoff).catch(error => console.error('[study-store] streak totals failed', error));
-    return snapshot;
   }).finally(() => { pendingLoads.delete(uid); });
   pendingLoads.set(uid, p);
   return p;

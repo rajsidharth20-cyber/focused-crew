@@ -25,3 +25,5 @@
 - Delete recurring series and append weekly notes through owner-scoped database functions, because deletion must be atomic and simultaneous notes must not overwrite one another; guest mutations use equivalent local helpers.
 - Scope wall-clock ticks to timer display components, because the Home data owner must not rerender every second.
 - Fetch recent study sessions at boot and compact older day totals for streaks; load detailed history on demand and persist only a bounded recent cache, because all-time session rows must not block startup or localStorage.
+- Read planner startup and recent study data through two SECURITY INVOKER RPCs with explicit auth.uid() filters; keep cache hydration, on-demand history and recurring materialization in existing owners to preserve behavior.
+- Use CSS for startup-reachable Home and dock animations rather than static framer-motion imports, so launch does not parse the animation library.

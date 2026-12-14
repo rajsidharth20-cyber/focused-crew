@@ -2066,6 +2066,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      planner_startup: { Args: { _today: string }; Returns: Json }
       record_reminder_device: {
         Args: { _claim_id: string; _device_id: string; _key: string }
         Returns: undefined
@@ -2118,6 +2119,10 @@ export type Database = {
           day: string
           seconds: number
         }[]
+      }
+      study_startup: {
+        Args: { _cutoff: string; _timezone: string }
+        Returns: Json
       }
       submit_focusbot_report: {
         Args: { _group_id: string; _message_id: string; _reason?: string }

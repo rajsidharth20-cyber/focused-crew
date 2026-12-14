@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Check, ChevronRight, ListChecks, Pencil, Repeat, StickyNote, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { DailyObjective, Subject } from '@/hooks/use-planner-store';
@@ -79,11 +78,9 @@ export function TodayObjectiveList({ subjects, objectives, onToggle, onCancelTod
       {total > 0 && (
         <div className="mt-3">
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/10">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{ duration: 0.5, ease: 'easeOut' }}
-              className="h-full rounded-full bg-gradient-primary"
+            <div
+                style={{ width: `${pct}%` }}
+              className="h-full rounded-full bg-gradient-primary motion-safe:transition-[width] motion-safe:duration-500 motion-safe:ease-out"
             />
           </div>
           <p className="mt-1.5 text-[11px] text-muted-foreground tabular-nums">{done}/{total} done · {pct}%</p>
@@ -103,15 +100,11 @@ export function TodayObjectiveList({ subjects, objectives, onToggle, onCancelTod
         </div>
       ) : (
         <div className="mt-3 space-y-1.5">
-          <AnimatePresence initial={false}>
+          <>
             {objectives.map(o => (
-              <motion.div
+              <div
                 key={o.id}
-                layout
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center gap-3 rounded-2xl border border-border/40 bg-secondary/30 p-2.5"
+                className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 flex items-center gap-3 rounded-2xl border border-border/40 bg-secondary/30 p-2.5"
               >
                 <button
                   onClick={() => onToggle(o.id)}
@@ -158,9 +151,9 @@ export function TodayObjectiveList({ subjects, objectives, onToggle, onCancelTod
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
-              </motion.div>
+              </div>
             ))}
-          </AnimatePresence>
+          </>
         </div>
       )}
 

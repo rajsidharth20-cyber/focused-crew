@@ -181,23 +181,16 @@ function usePlannerStoreInternal() {
     let cancelled = false;
     const revision = mutationRevision.current;
     const fetchAll = async () => {
-      const [sRes, wtRes, doRes, cRes, evRes, tplRes] = await Promise.all([
-
-        supabase.from('subjects').select('id, name, color, sort_order').eq('user_id', user.id),
-        supabase.from('weekly_targets').select('id, subject_id, target, completed, deadline, progress_notes').eq('user_id', user.id)
-          .or(`deadline.is.null,deadline.gte.${today}`),
-        supabase.from('daily_objectives').select(OBJECTIVE_COLUMNS).eq('user_id', user.id).eq('date', today).eq('is_template', false),
-        // Today's dated stops + every recurring stop (the UI filters by day/range).
-        supabase.from('commitments').select(COMMITMENT_COLUMNS).eq('user_id', user.id)
-          .or(`date.eq.${today},recurring_days.not.is.null`),
-        supabase.from('events').select(EVENT_COLUMNS).eq('user_id', user.id)
-          .or(`event_date.gte.${today},recurring_days.not.is.null`).order('event_date', { ascending: true, nullsFirst: false }),
-        supabase.from('daily_objectives').select(OBJECTIVE_COLUMNS).eq('user_id', user.id).eq('is_template', true),
-      ]);
-
+      const { data, error } = await supabase.rpc('planner_startup', { _today: today });
       if (cancelled || activeUserId.current !== user.id) return;
-      const firstError = sRes.error || wtRes.error || doRes.error || cRes.error || evRes.error || tplRes.error;
-      if (firstError) throw firstError;
+      if (error) throw error;
+      const startup = data as { subjects: any[]; weekly_targets: any[]; objectives: any[]; commitments: any[]; events: any[]; templates: any[] };
+      const sRes = { data: startup.subjects };
+      const wtRes = { data: startup.weekly_targets };
+      const doRes = { data: startup.objectives };
+      const cRes = { data: startup.commitments };
+      const evRes = { data: startup.events };
+      const tplRes = { data: startup.templates };
       setSubjects((sRes.data ?? [])
         .map((s: any) => ({ id: s.id, name: s.name, color: s.color ?? undefined, sortOrder: s.sort_order ?? 0 }))
         .sort((a: Subject, b: Subject) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)));

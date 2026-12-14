@@ -1,5 +1,4 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { Home, CalendarDays, Timer, MessagesSquare, LayoutGrid, Plus, NotebookPen } from 'lucide-react';
 import { useUnreadMessages } from '@/hooks/use-unread-messages';
 
@@ -69,19 +68,14 @@ export function BottomNav() {
                 } ${isCenter ? 'opacity-100' : ''}`}
               >
                 {active && (
-                  <motion.span
-                    layoutId="dock-pill"
-                    transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                    className="absolute inset-x-1.5 inset-y-1.5 rounded-2xl bg-primary/12 border border-primary/20"
-                  />
+                  <span className="absolute inset-x-1.5 inset-y-1.5 rounded-2xl bg-primary/12 border border-primary/20 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200" />
                 )}
-                <motion.span
-                  animate={{ scale: active ? 1.1 : 1, y: active ? -1 : 0 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-                  className="relative z-10"
+                <span
+                  style={{ transform: active ? 'translateY(-1px) scale(1.1)' : 'translateY(0) scale(1)' }}
+                  className="relative z-10 motion-safe:transition-transform motion-safe:duration-200"
                 >
                   <Icon className="w-[19px] h-[19px]" />
-                </motion.span>
+                </span>
                 <span className={`relative z-10 text-[9.5px] font-semibold tracking-tight ${isCenter ? 'mt-0' : ''}`}>
                   {item.label}
                 </span>

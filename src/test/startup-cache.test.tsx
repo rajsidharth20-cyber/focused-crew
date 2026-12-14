@@ -7,7 +7,7 @@ import { getEffectiveToday } from '@/lib/day-boundary';
 
 const mock = vi.hoisted(() => ({ resolve: null as null | ((result: { error: unknown }) => void), insert: vi.fn(), update: vi.fn() }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'returning-user' }, isGuest: false }) }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: () => {
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: () => new Promise(() => {}), from: () => {
   const query: Record<string, unknown> = {};
   for (const method of ['select', 'eq', 'or', 'order']) query[method] = () => query;
   query.insert = (row: unknown) => { mock.insert(row); return new Promise(resolve => { mock.resolve = resolve; }); };

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Flame, Target, TrendingUp, Pencil, Check } from 'lucide-react';
-import { motion } from 'framer-motion';
 import type { ActiveTimer } from '@/hooks/use-subject-timer';
 import { useTimerElapsed } from '@/hooks/use-timer-elapsed';
 import { studyTargetProgress, validStudyTarget } from '@/lib/study-target';
@@ -133,11 +132,9 @@ export function TodayProgressCard({ minutesToday: savedMinutes, goalMinutes, onG
 
       <div className="relative mt-5">
         <div role="progressbar" aria-label="Daily study target progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 w-full overflow-hidden rounded-full bg-foreground/10">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${pct}%` }}
-            transition={{ duration: 0.7, ease: 'easeOut' }}
-            className="h-full rounded-full bg-gradient-primary"
+          <div
+            style={{ width: `${pct}%` }}
+            className="h-full rounded-full bg-gradient-primary motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-out"
           />
         </div>
         <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted-foreground">

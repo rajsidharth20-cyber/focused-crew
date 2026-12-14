@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Quote, RefreshCw, Sparkles, Plus, Trash2, User, Bookmark, BookmarkCheck, Clock } from 'lucide-react';
 import { supabase as _supabase } from '@/integrations/supabase/client';
 const supabase = _supabase as any;
@@ -162,11 +161,8 @@ export function QuoteCard() {
   };
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: -12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
-      className="glass-card p-5 sm:p-6 relative overflow-hidden"
+    <section
+      className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-3 motion-safe:duration-500 glass-card p-5 sm:p-6 relative overflow-hidden"
     >
       <div className="absolute top-0 right-0 w-40 h-40 rounded-full bg-primary/10 blur-3xl -z-10" />
 
@@ -273,13 +269,10 @@ export function QuoteCard() {
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
+      <>
+        <div
           key={quote.text}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.3 }}
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
         >
           <p className="text-lg sm:text-xl font-display font-semibold leading-snug tracking-tight text-foreground">
             "{quote.text}"
@@ -288,8 +281,8 @@ export function QuoteCard() {
             {quote.source === 'user' ? <User className="w-3 h-3" /> : <Sparkles className="w-3 h-3" />}
             <span>{quote.author}</span>
           </div>
-        </motion.div>
-      </AnimatePresence>
-    </motion.section>
+        </div>
+      </>
+    </section>
   );
 }

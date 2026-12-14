@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { motion } from 'framer-motion';
 import { Clock, MapPin, Calendar as CalendarIcon, Target } from 'lucide-react';
 import { useNow } from '@/hooks/use-now';
 import type { Commitment, DailyObjective, PlannerEvent } from '@/hooks/use-planner-store';
@@ -147,14 +146,12 @@ export function TodayTimeline({ commitments, events, objectives, date = getEffec
                 : 'bg-primary/10 border-primary/40';
             const Icon = it.kind === 'event' ? CalendarIcon : it.kind === 'objective' ? Target : MapPin;
             return (
-              <motion.div
+              <div
                 key={it.id}
-                initial={{ opacity: 0, x: 8 }}
-                animate={{ opacity: isPast ? 0.55 : 1, x: 0 }}
-                className={`absolute left-0 right-0 rounded-xl border px-2.5 py-1.5 backdrop-blur-sm ${tint} ${
+                className={`motion-safe:animate-in motion-safe:slide-in-from-right-2 motion-safe:duration-300 absolute left-0 right-0 rounded-xl border px-2.5 py-1.5 backdrop-blur-sm ${tint} ${
                   isNow ? 'ring-2 ring-primary/60 shadow-md shadow-primary/20' : ''
                 }`}
-                style={{ top, height }}
+                style={{ top, height, opacity: isPast ? 0.55 : 1 }}
               >
                 <div className="flex items-start gap-2 h-full">
                   <Icon className="w-3.5 h-3.5 mt-0.5 shrink-0 opacity-80" />
@@ -167,7 +164,7 @@ export function TodayTimeline({ commitments, events, objectives, date = getEffec
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>
