@@ -1,3 +1,11 @@
+# Daily study target motivation
+- [x] Show large target and achieved hours on Home with hour-based target editing and progress-based encouragement
+- [x] Preserve paused session progress and prevent rounded-up target completion
+- [x] Prepare and test afternoon/evening target-nudge and daily achievement rules; activation waits on private target storage
+- [ ] Save private account targets and connect target-based scheduled pushes — blocked: Cloud read and migration both fail; no schema changes applied, existing reminders preserved
+- [x] Build OK; all 96 tests pass; browser verified hour editing, guest reload persistence, saved-time progress, motivation and mobile fit
+- [ ] Verify signed-in syncing and closed-phone target pushes — blocked by Cloud connection; browser also reports existing push-config connection failure
+
 # Approved main startup optimization
 - [x] Share one account profile read across auth, theme and day boundary
 - [x] Replace periodic call inbox polling with open/foreground/reconnect recovery

@@ -152,7 +152,11 @@ const Index = () => {
     }
   };
 
-  const minutesToday = streak.todayMinutes;
+  const minutesToday = useMemo(() => {
+    const day = getEffectiveToday();
+    return studyStore.sessions.reduce((minutes, session) =>
+      dayKeyFor(new Date(session.startedAt)) === day ? minutes + session.durationSeconds / 60 : minutes, 0);
+  }, [studyStore.sessions, now]);
   const subjectsActive = Object.keys(todayTotals).length;
 
   return (

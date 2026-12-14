@@ -1,4 +1,5 @@
 # Architecture rules
+- Compute Home target progress from saved fractional minutes plus unsaved timer elapsed time, including paused time; floor progress until the actual target is reached to avoid premature completion.
 - Share the account-scoped profile query through AuthProvider for username, theme and day boundary; invalidate it on account changes to avoid duplicate startup reads and cross-account reuse.
 - Recover incoming audio signals on open, foreground and shared-channel reconnect, not on a repeating poll; Realtime remains the primary delivery path.
 - Send story replies as ordinary direct messages with bounded story context, so existing contact restrictions, notifications and chat history stay authoritative.
